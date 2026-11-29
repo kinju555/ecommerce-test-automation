@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+bin/
+lib/
+include/
+pyvenv.cfg
+.Python
+report.html
+assets/
+screenshots/
+.idea/
+.vscode/
+.DS_Store

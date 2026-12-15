@@ -1,8 +1,9 @@
-"""API tests for products and brands (Automation Exercise APIs 1, 2, 3, 5 and 6)."""
+"""API tests for products and brands (Automation Exercise APIs 1-6)."""
 import pytest
 
 
 @pytest.mark.api
+@pytest.mark.smoke
 def test_get_all_products(api):
     body = api.get_products()
 
@@ -14,6 +15,7 @@ def test_get_all_products(api):
 
 
 @pytest.mark.api
+@pytest.mark.regression
 def test_post_to_products_list_is_not_allowed(api):
     body = api.post_products()
 
@@ -22,6 +24,7 @@ def test_post_to_products_list_is_not_allowed(api):
 
 
 @pytest.mark.api
+@pytest.mark.smoke
 def test_get_all_brands(api):
     body = api.get_brands()
 
@@ -30,6 +33,7 @@ def test_get_all_brands(api):
 
 
 @pytest.mark.api
+@pytest.mark.regression
 @pytest.mark.parametrize("term", ["top", "tshirt", "jean"])
 def test_search_product_returns_results(api, term):
     body = api.search_product(term)
@@ -39,8 +43,18 @@ def test_search_product_returns_results(api, term):
 
 
 @pytest.mark.api
+@pytest.mark.regression
 def test_search_product_without_parameter_returns_400(api):
     body = api.search_product()
 
     assert body["responseCode"] == 400
     assert "search_product parameter is missing" in body["message"]
+
+
+@pytest.mark.api
+@pytest.mark.regression
+def test_put_to_brands_list_is_not_allowed(api):
+    body = api.put_brands()
+
+    assert body["responseCode"] == 405
+    assert body["message"] == "This request method is not supported."

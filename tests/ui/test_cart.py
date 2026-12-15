@@ -6,6 +6,7 @@ from pages.products_page import ProductsPage
 
 
 @pytest.mark.ui
+@pytest.mark.smoke
 def test_added_product_appears_in_cart(driver):
     products = ProductsPage(driver).load()
 

@@ -8,21 +8,44 @@ from utils.api_client import ApiClient, new_test_user
 from utils.config import HEADLESS
 
 
-@pytest.fixture
-def driver(request):
-    """Start Chrome before a UI test and close it afterwards.
+def pytest_addoption(parser):
+    """Add a --browser option, e.g.  pytest --browser firefox"""
+    parser.addoption(
+        "--browser",
+        action="store",
+        default="chrome",
+        choices=["chrome", "firefox"],
+        help="Browser to run UI tests in",
+    )
+
+
+def create_browser(name):
+    """Start Chrome or Firefox (cross-browser testing).
 
     Selenium Manager (built into Selenium 4.6+) downloads the right
-    ChromeDriver automatically, so no manual driver setup is needed.
+    driver automatically, so no manual driver setup is needed.
     """
+    if name == "firefox":
+        options = webdriver.FirefoxOptions()
+        if HEADLESS:
+            options.add_argument("-headless")
+        browser = webdriver.Firefox(options=options)
+        browser.set_window_size(1366, 900)
+        return browser
+
     options = webdriver.ChromeOptions()
     if HEADLESS:
         options.add_argument("--headless=new")
         options.add_argument("--no-sandbox")
         options.add_argument("--disable-dev-shm-usage")
     options.add_argument("--window-size=1366,900")
+    return webdriver.Chrome(options=options)
 
-    browser = webdriver.Chrome(options=options)
+
+@pytest.fixture
+def driver(request):
+    """Start a browser before a UI test and close it afterwards."""
+    browser = create_browser(request.config.getoption("--browser"))
     yield browser
 
     # Save a screenshot if the test failed, to help with debugging.

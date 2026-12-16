@@ -1,7 +1,8 @@
 # E-commerce Test Automation Framework
 
 Automated UI and API tests for [Automation Exercise](https://automationexercise.com), a practice online shop.
-Built with **Python, pytest, Selenium WebDriver and requests**, using the **Page Object Model**, plus a **Postman collection** for manual and exploratory API testing.
+Built with **Python, pytest, Selenium WebDriver and requests**, using the **Page Object Model**, plus a **Postman collection with automated assertions**.
+All tests run automatically on every push with **GitHub Actions**: pytest API tests, UI tests in Chrome and Firefox, and the Postman collection with **Newman**.
 
 ## What is tested
 
@@ -34,9 +35,10 @@ The `postman/` folder contains a Postman collection with **14 requests** for the
 
 - **Environment:** `Automation Exercise` holds `baseUrl` and `password`.
 - **Request chaining:** a pre-request script in *Create account* generates a unique email and stores it in a collection variable, so the whole account lifecycle runs with one fresh test user and leaves no data behind.
-- **Note:** this API always returns HTTP 200. The real result is in the JSON body as `responseCode`.
+- **Assertions:** every request has a post-response test script (`pm.test`) that checks `responseCode` and, where useful, the `message`, the returned data or the response time.
+- **Note:** this API always returns HTTP 200. The real result is in the JSON body as `responseCode`, so the tests check that field instead of the HTTP status.
 
-To use it: open the project folder in Postman, select the **Automation Exercise** environment, then right-click the collection → **Run collection**.
+To use it: open the project folder in Postman, select the **Automation Exercise** environment, then right-click the collection → **Run collection**. The Runner shows each assertion as passed or failed.
 
 ## Project structure
 
@@ -55,7 +57,10 @@ utils/
 postman/
   collections/    Postman collection (one YAML file per request)
   environments/   Postman environment (baseUrl, password)
+scripts/
+  postman_yaml_to_json.py   Converts the YAML collection to JSON for Newman
 conftest.py       pytest fixtures: browser, API client, temporary test user
+.github/workflows/tests.yml   CI pipeline
 ```
 
 ## Design decisions
@@ -89,9 +94,25 @@ pytest --html=report.html --self-contained-html   # with HTML report
 
 To run the browser without a window, set `HEADLESS=1` (macOS/Linux: `HEADLESS=1 pytest -m ui`).
 
+## Continuous integration
+
+Every push runs three GitHub Actions jobs:
+
+| Job | What it runs |
+| --- | --- |
+| API tests (pytest) | `pytest -m api` |
+| UI tests (Chrome, Firefox) | `pytest -m ui` in headless Chrome and Firefox side by side |
+| Postman collection (Newman) | Converts the YAML collection to JSON, then runs it with Newman |
+
+Each job uploads an HTML report (and screenshots of failed UI tests) as a downloadable artifact of the run.
+
+Postman stores the collection as one YAML file per request, but Newman only reads Postman's JSON format. `scripts/postman_yaml_to_json.py` converts it during the CI run, so the YAML files stay the single source of truth.
+
+## Use of AI
+
+I used AI assistants (Claude) to help draft parts of the test code, the Postman assertions and the CI setup. I ran, reviewed and debugged everything myself, for example fixing a search assertion that didn't match the site's real search behaviour and a Postman request that failed to load because of an empty body.
+
 ## Planned next steps
 
-- Automated test scripts in the Postman collection (with Postbot, Postman's AI assistant)
-- GitHub Actions: run pytest and the Postman collection on every push
 - More UI test cases: register user, contact form, product quantity
 - More API tests: user CRUD and JSON schema validation

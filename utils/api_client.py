@@ -45,6 +45,29 @@ class ApiClient:
         data = {"email": email, "password": password}
         return self._parse(self.session.delete(f"{API_URL}/deleteAccount", data=data))
 
+    def get_user_by_email(self, email):
+        return self._parse(
+            self.session.get(f"{API_URL}/getUserDetailByEmail", params={"email": email})
+        )
+
+    def update_account(self, user):
+        return self._parse(self.session.put(f"{API_URL}/updateAccount", data=user))
+
+    # ---------- negative cases ----------
+    def verify_login_with_data(self, data):
+        """Send any form data to verifyLogin, e.g. with a missing field."""
+        return self._parse(self.session.post(f"{API_URL}/verifyLogin", data=data))
+
+    def delete_verify_login(self):
+        return self._parse(self.session.delete(f"{API_URL}/verifyLogin"))
+
+    def put_brands(self):
+        return self._parse(self.session.put(f"{API_URL}/brandsList"))
+
+    # ---------- raw response (for timing checks) ----------
+    def get_products_response(self):
+        return self.session.get(f"{API_URL}/productsList")
+
 
 def new_test_user():
     """Return data for a brand-new user with a unique email address."""
@@ -62,7 +85,7 @@ def new_test_user():
         "company": "Test GmbH",
         "address1": "Teststrasse 1",
         "address2": "",
-        "country": "Canada",
+        "country": "Germany",
         "zipcode": "30455",
         "state": "Niedersachsen",
         "city": "Hannover",

@@ -1,0 +1,83 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:   # lets you start a run by hand from the Actions tab
+
+jobs:
+  api-tests:
+    name: API tests (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run API tests
+        run: pytest -m api --html=api-report.html --self-contained-html
+      - name: Upload API test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-report
+          path: api-report.html
+
+  ui-tests:
+    name: UI tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]   # cross-browser: same tests, two browsers
+    env:
+      HEADLESS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Run UI tests in ${{ matrix.browser }}
+        run: pytest -m ui --browser ${{ matrix.browser }} --html=ui-report-${{ matrix.browser }}.html --self-contained-html
+      - name: Upload UI test report and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-report-${{ matrix.browser }}
+          path: |
+            ui-report-${{ matrix.browser }}.html
+            screenshots/
+
+  postman-tests:
+    name: Postman collection (Newman)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Newman and PyYAML
+        run: |
+          npm install -g newman newman-reporter-htmlextra
+          pip install pyyaml
+      - name: Convert Postman YAML collection to JSON for Newman
+        run: python scripts/postman_yaml_to_json.py
+      - name: Run Postman collection with Newman
+        run: >
+          newman run build/postman/collection.json
+          --environment build/postman/environment.json
+          --reporters cli,htmlextra
+          --reporter-htmlextra-export newman-report.html
+      - name: Upload Newman report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-newman-report
+          path: newman-report.html

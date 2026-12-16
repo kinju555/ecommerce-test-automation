@@ -5,6 +5,7 @@ from pages.products_page import ProductsPage
 
 
 @pytest.mark.ui
+@pytest.mark.smoke
 def test_products_page_lists_products(driver):
     page = ProductsPage(driver).load()
 
@@ -12,6 +13,7 @@ def test_products_page_lists_products(driver):
 
 
 @pytest.mark.ui
+@pytest.mark.regression
 def test_search_returns_matching_products(driver):
     page = ProductsPage(driver).load()
 

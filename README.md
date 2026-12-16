@@ -108,9 +108,14 @@ Each job uploads an HTML report (and screenshots of failed UI tests) as a downlo
 
 Postman stores the collection as one YAML file per request, but Newman only reads Postman's JSON format. `scripts/postman_yaml_to_json.py` converts it during the CI run, so the YAML files stay the single source of truth.
 
-### Known issue: Newman is blocked in CI
+### Known issue: the practice site blocks CI servers
 
-The practice site `automationexercise.com` answers **403 Forbidden** to Newman requests sent from GitHub's servers, so the Newman job currently fails in CI. The pytest API tests from the same servers pass, and the Postman collection passes when run locally in the Postman app. The Newman job is therefore marked as **allowed to fail** (`continue-on-error`), so it doesn't hide the results of the other jobs. Each Postman test checks the HTTP status first, so a blocked request fails with a clear message.
+`automationexercise.com` uses bot protection. From GitHub's servers it often returns a challenge page (or **403 Forbidden**) instead of normal responses, while the same tests pass on a normal internet connection.
+
+- **pytest:** an environment availability check (`require_site_available` in `conftest.py`) runs once before all tests. If the site blocks the machine, all tests are **skipped with a clear reason** instead of failing with misleading errors. Locally, the tests run normally.
+- **Newman:** the Postman job is marked as **allowed to fail** (`continue-on-error`), so it doesn't hide the results of the other jobs. Each Postman test checks the HTTP status first, so a blocked request fails with a clear message.
+
+So on GitHub, a run may show the tests as *skipped*; run them locally to see real results. A follow-up step is to move the CI practice to a site that allows automated testing from CI servers.
 
 ## Use of AI
 

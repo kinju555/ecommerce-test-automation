@@ -1,11 +1,45 @@
 """Shared pytest fixtures: browser, API client and a temporary test user."""
+import json
 import os
 
 import pytest
+import requests
 from selenium import webdriver
 
 from utils.api_client import ApiClient, new_test_user
-from utils.config import HEADLESS
+from utils.config import API_URL, HEADLESS
+
+
+def site_unavailable_reason():
+    """Return why automationexercise.com can't be tested from this machine, or None.
+
+    The practice site uses bot protection. From some servers (for example
+    GitHub's CI machines) it returns a challenge page instead of normal
+    responses, so every test would fail with confusing errors.
+    """
+    try:
+        response = requests.get(f"{API_URL}/productsList", timeout=20)
+    except requests.RequestException as error:
+        return f"automationexercise.com is not reachable: {error}"
+    try:
+        json.loads(response.text)
+    except ValueError:
+        return (f"automationexercise.com blocked this machine (HTTP {response.status_code}, "
+                "bot-protection page instead of JSON). This happens on CI servers; "
+                "run the tests locally.")
+    return None
+
+
+@pytest.fixture(scope="session", autouse=True)
+def require_site_available():
+    """Environment availability check, run once before all tests.
+
+    If the site blocks this machine, all tests are skipped with a clear
+    reason instead of failing with misleading errors.
+    """
+    reason = site_unavailable_reason()
+    if reason:
+        pytest.skip(reason)
 
 
 def pytest_addoption(parser):

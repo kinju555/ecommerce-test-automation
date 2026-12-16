@@ -1,0 +1,5 @@
+$kind: http-request
+description: "API 1: returns all products."
+url: "{{baseUrl}}/api/productsList"
+method: GET
+order: 1000

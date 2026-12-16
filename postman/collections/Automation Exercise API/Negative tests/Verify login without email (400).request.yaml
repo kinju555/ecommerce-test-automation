@@ -1,0 +1,9 @@
+$kind: http-request
+description: "API 8: missing email, expect responseCode 400."
+url: "{{baseUrl}}/api/verifyLogin"
+method: POST
+body:
+  type: urlencoded
+  content:
+    password: "{{password}}"
+order: 4000

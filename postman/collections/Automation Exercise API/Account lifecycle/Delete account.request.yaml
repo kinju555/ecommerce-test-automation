@@ -1,0 +1,10 @@
+$kind: http-request
+description: "API 12: deletes the test user again."
+url: "{{baseUrl}}/api/deleteAccount"
+method: DELETE
+body:
+  type: urlencoded
+  content:
+    email: "{{email}}"
+    password: "{{password}}"
+order: 5000

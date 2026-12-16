@@ -1,0 +1,9 @@
+$kind: http-request
+description: "API 5: search products by name or category."
+url: "{{baseUrl}}/api/searchProduct"
+method: POST
+body:
+  type: urlencoded
+  content:
+    search_product: top
+order: 3000

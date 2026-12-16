@@ -1,0 +1,25 @@
+$kind: http-request
+description: "API 13: changes the user's city and company."
+url: "{{baseUrl}}/api/updateAccount"
+method: PUT
+body:
+  type: urlencoded
+  content:
+    name: QA Tester
+    email: "{{email}}"
+    password: "{{password}}"
+    title: Mrs
+    birth_date: "15"
+    birth_month: "7"
+    birth_year: "1996"
+    firstname: QA
+    lastname: Tester
+    company: Updated GmbH
+    address1: Teststrasse 1
+    address2: ""
+    country: Germany
+    zipcode: "30455"
+    state: Niedersachsen
+    city: Braunschweig
+    mobile_number: "0123456789"
+order: 4000

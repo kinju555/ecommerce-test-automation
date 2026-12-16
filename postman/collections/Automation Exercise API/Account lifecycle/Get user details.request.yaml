@@ -1,0 +1,7 @@
+$kind: http-request
+description: "API 14: reads the user's details."
+url: "{{baseUrl}}/api/getUserDetailByEmail?email={{email}}"
+method: GET
+queryParams:
+  email: "{{email}}"
+order: 3000

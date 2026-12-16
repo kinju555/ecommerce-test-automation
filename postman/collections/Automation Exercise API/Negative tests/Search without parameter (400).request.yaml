@@ -1,0 +1,7 @@
+$kind: http-request
+description: "API 6: missing search_product, expect responseCode 400."
+url: "{{baseUrl}}/api/searchProduct"
+method: POST
+body:
+  type: urlencoded
+order: 3000

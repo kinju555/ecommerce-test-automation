@@ -1,0 +1,9 @@
+$kind: collection
+description: |-
+  API requests for the Automation Exercise practice shop (https://automationexercise.com/api_list).
+
+  Note: this API always returns HTTP 200. The real result is in the JSON body as `responseCode`.
+
+  Run the whole collection in order with the Collection Runner: the 'Account lifecycle' folder creates a user, reads, updates and deletes it, sharing one generated email address.
+variables:
+  email: ""

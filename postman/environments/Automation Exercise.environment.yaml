@@ -1,0 +1,6 @@
+name: Automation Exercise
+values:
+  - key: baseUrl
+    value: 'https://automationexercise.com'
+  - key: password
+    value: Test1234!

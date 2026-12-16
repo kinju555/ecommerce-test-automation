@@ -1,0 +1,5 @@
+$kind: http-request
+description: "API 4: PUT is not supported, expect responseCode 405."
+url: "{{baseUrl}}/api/brandsList"
+method: PUT
+order: 2000

@@ -1,0 +1,10 @@
+$kind: http-request
+description: "API 7: checks that the new user can log in."
+url: "{{baseUrl}}/api/verifyLogin"
+method: POST
+body:
+  type: urlencoded
+  content:
+    email: "{{email}}"
+    password: "{{password}}"
+order: 2000

@@ -1,0 +1,5 @@
+$kind: http-request
+description: "API 9: DELETE is not supported, expect responseCode 405."
+url: "{{baseUrl}}/api/verifyLogin"
+method: DELETE
+order: 5000

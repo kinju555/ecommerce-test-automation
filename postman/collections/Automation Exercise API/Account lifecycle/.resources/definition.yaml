@@ -1,0 +1,3 @@
+$kind: collection
+description: "Run these in order: create → verify login → read → update → delete."
+order: 2000

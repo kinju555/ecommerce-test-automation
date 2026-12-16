@@ -1,0 +1,10 @@
+$kind: http-request
+description: "API 10: unknown user, expect responseCode 404."
+url: "{{baseUrl}}/api/verifyLogin"
+method: POST
+body:
+  type: urlencoded
+  content:
+    email: nobody.unknown.123@example.com
+    password: wrong
+order: 6000

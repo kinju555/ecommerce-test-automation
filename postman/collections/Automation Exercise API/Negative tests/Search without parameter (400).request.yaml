@@ -5,7 +5,10 @@ method: POST
 scripts:
   - type: afterResponse
     code: |-
-      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      // This API always answers HTTP 200; the real result is in responseCode.
+      // Check the status first, so a blocked or broken request fails with a clear message.
+      pm.test("HTTP status is 200", () => pm.response.to.have.status(200));
+      const body = pm.response.json();
       pm.test("responseCode is 400", () => pm.expect(body.responseCode).to.eql(400));
       pm.test("message says the parameter is missing", () => pm.expect(body.message).to.include("search_product parameter is missing"));
     language: text/javascript

@@ -34,6 +34,11 @@ def create_browser(name):
         return browser
 
     options = webdriver.ChromeOptions()
+    # Don't load ads in the test browser. Full-page Google ads covered the page
+    # and made UI tests flaky (timeouts, blocked clicks). Tests don't need ads.
+    ad_domains = ["*.doubleclick.net", "*.googlesyndication.com", "*.googleadservices.com",
+                  "*.adtrafficquality.google", "fundingchoicesmessages.google.com"]
+    options.add_argument("--host-resolver-rules=" + ", ".join(f"MAP {d} ~NOTFOUND" for d in ad_domains))
     if HEADLESS:
         options.add_argument("--headless=new")
         options.add_argument("--no-sandbox")

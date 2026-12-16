@@ -53,8 +53,13 @@ jobs:
             screenshots/
 
   postman-tests:
-    name: Postman collection (Newman)
+    name: Postman collection (Newman) - known issue, allowed to fail
     runs-on: ubuntu-latest
+    # KNOWN ISSUE: automationexercise.com answers "403 Forbidden" to Newman
+    # requests coming from GitHub's servers. The same collection passes when run
+    # locally in Postman. The job stays in the pipeline so the setup is ready,
+    # but it is allowed to fail and does not turn the whole run red.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -75,6 +80,12 @@ jobs:
           --environment build/postman/environment.json
           --reporters cli,htmlextra
           --reporter-htmlextra-export newman-report.html
+      - name: Explain known issue in the run summary
+        if: failure()
+        run: |
+          echo "### Postman collection (Newman): known issue" >> "$GITHUB_STEP_SUMMARY"
+          echo "The practice site automationexercise.com blocks Newman requests from CI servers (HTTP 403 Forbidden)." >> "$GITHUB_STEP_SUMMARY"
+          echo "The same collection passes when run locally in the Postman app. This job is allowed to fail." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Newman report
         if: always()
         uses: actions/upload-artifact@v4

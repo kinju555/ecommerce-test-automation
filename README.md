@@ -102,11 +102,15 @@ Every push runs three GitHub Actions jobs:
 | --- | --- |
 | API tests (pytest) | `pytest -m api` |
 | UI tests (Chrome, Firefox) | `pytest -m ui` in headless Chrome and Firefox side by side |
-| Postman collection (Newman) | Converts the YAML collection to JSON, then runs it with Newman |
+| Postman collection (Newman) | Converts the YAML collection to JSON, then runs it with Newman (see known issue below) |
 
 Each job uploads an HTML report (and screenshots of failed UI tests) as a downloadable artifact of the run.
 
 Postman stores the collection as one YAML file per request, but Newman only reads Postman's JSON format. `scripts/postman_yaml_to_json.py` converts it during the CI run, so the YAML files stay the single source of truth.
+
+### Known issue: Newman is blocked in CI
+
+The practice site `automationexercise.com` answers **403 Forbidden** to Newman requests sent from GitHub's servers, so the Newman job currently fails in CI. The pytest API tests from the same servers pass, and the Postman collection passes when run locally in the Postman app. The Newman job is therefore marked as **allowed to fail** (`continue-on-error`), so it doesn't hide the results of the other jobs. Each Postman test checks the HTTP status first, so a blocked request fails with a clear message.
 
 ## Use of AI
 

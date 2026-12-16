@@ -7,4 +7,11 @@ body:
   content:
     email: "{{email}}"
     password: "{{password}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      pm.test("responseCode is 200", () => pm.expect(body.responseCode).to.eql(200));
+      pm.test("message is 'Account deleted!'", () => pm.expect(body.message).to.eql("Account deleted!"));
+    language: text/javascript
 order: 5000

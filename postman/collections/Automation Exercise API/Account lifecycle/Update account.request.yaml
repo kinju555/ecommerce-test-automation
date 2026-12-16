@@ -22,4 +22,11 @@ body:
     state: Niedersachsen
     city: Braunschweig
     mobile_number: "0123456789"
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      pm.test("responseCode is 200", () => pm.expect(body.responseCode).to.eql(200));
+      pm.test("message is 'User updated!'", () => pm.expect(body.message).to.eql("User updated!"));
+    language: text/javascript
 order: 4000

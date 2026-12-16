@@ -7,4 +7,11 @@ body:
   content:
     email: nobody.unknown.123@example.com
     password: wrong
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      pm.test("responseCode is 404", () => pm.expect(body.responseCode).to.eql(404));
+      pm.test("message is 'User not found!'", () => pm.expect(body.message).to.eql("User not found!"));
+    language: text/javascript
 order: 6000

@@ -2,4 +2,15 @@ $kind: http-request
 description: "API 1: returns all products."
 url: "{{baseUrl}}/api/productsList"
 method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      pm.test("responseCode is 200", () => pm.expect(body.responseCode).to.eql(200));
+      pm.test("returns a non-empty product list", () => pm.expect(body.products).to.be.an("array").that.is.not.empty);
+      pm.test("each product has id, name, price, brand and category", () => {
+        body.products.forEach(p => pm.expect(p).to.include.keys("id", "name", "price", "brand", "category"));
+      });
+      pm.test("response time is under 5 seconds", () => pm.expect(pm.response.responseTime).to.be.below(5000));
+    language: text/javascript
 order: 1000

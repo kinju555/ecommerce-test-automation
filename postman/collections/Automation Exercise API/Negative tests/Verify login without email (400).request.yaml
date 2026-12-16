@@ -6,4 +6,11 @@ body:
   type: urlencoded
   content:
     password: "{{password}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      pm.test("responseCode is 400", () => pm.expect(body.responseCode).to.eql(400));
+      pm.test("message says a parameter is missing", () => pm.expect(body.message).to.include("parameter is missing"));
+    language: text/javascript
 order: 4000

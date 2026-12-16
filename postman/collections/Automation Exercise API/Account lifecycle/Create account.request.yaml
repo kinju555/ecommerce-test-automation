@@ -28,4 +28,10 @@ scripts:
       // Create a unique email for every run, so test users never clash
       pm.collectionVariables.set("email", `qa.tester.${Date.now()}@example.com`);
     language: text/javascript
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      pm.test("responseCode is 201", () => pm.expect(body.responseCode).to.eql(201));
+      pm.test("message is 'User created!'", () => pm.expect(body.message).to.eql("User created!"));
+    language: text/javascript
 order: 1000

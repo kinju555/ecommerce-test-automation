@@ -4,4 +4,14 @@ url: "{{baseUrl}}/api/getUserDetailByEmail?email={{email}}"
 method: GET
 queryParams:
   email: "{{email}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      pm.test("responseCode is 200", () => pm.expect(body.responseCode).to.eql(200));
+      pm.test("returns the user that was just created", () => {
+        pm.expect(body.user.email).to.eql(pm.collectionVariables.get("email"));
+        pm.expect(body.user.city).to.eql("Hannover");
+      });
+    language: text/javascript
 order: 3000

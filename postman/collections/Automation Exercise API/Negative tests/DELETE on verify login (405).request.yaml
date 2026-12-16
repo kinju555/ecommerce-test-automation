@@ -2,4 +2,11 @@ $kind: http-request
 description: "API 9: DELETE is not supported, expect responseCode 405."
 url: "{{baseUrl}}/api/verifyLogin"
 method: DELETE
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json(); // API always returns HTTP 200: real result is in responseCode
+      pm.test("responseCode is 405", () => pm.expect(body.responseCode).to.eql(405));
+      pm.test("message is 'This request method is not supported.'", () => pm.expect(body.message).to.eql("This request method is not supported."));
+    language: text/javascript
 order: 5000

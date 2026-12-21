@@ -1,25 +1,30 @@
-"""Convert the Postman collection from Postman's local YAML format to JSON.
+"""Convert Postman collections from Postman's local YAML format to JSON.
 
 Postman saves collections in the postman/ folder as one YAML file per request.
 Newman (Postman's command-line runner, used in CI) only reads the classic
 Collection v2.1 JSON format. This script converts the YAML files so the same
-collection runs in GitHub Actions, without keeping a second copy by hand.
+collections run in GitHub Actions, without keeping a second copy by hand.
 
 Usage:
-    python scripts/postman_yaml_to_json.py
-Creates:
-    build/postman/collection.json
-    build/postman/environment.json
+    python scripts/postman_yaml_to_json.py "Restful Booker API" "Restful Booker"
+    python scripts/postman_yaml_to_json.py "Automation Exercise API" "Automation Exercise"
+
+The first argument is the collection folder name in postman/collections/,
+the second the environment name in postman/environments/.
+
+Creates build/postman/<collection-slug>.collection.json and
+        build/postman/<collection-slug>.environment.json
 """
 import json
+import re
 import sys
 from pathlib import Path
 
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-COLLECTION_DIR = ROOT / "postman" / "collections" / "Automation Exercise API"
-ENVIRONMENT_FILE = ROOT / "postman" / "environments" / "Automation Exercise.environment.yaml"
+COLLECTIONS_DIR = ROOT / "postman" / "collections"
+ENVIRONMENTS_DIR = ROOT / "postman" / "environments"
 OUTPUT_DIR = ROOT / "build" / "postman"
 
 SCRIPT_EVENTS = {"beforeRequest": "prerequest", "afterResponse": "test"}
@@ -28,6 +33,10 @@ SCRIPT_EVENTS = {"beforeRequest": "prerequest", "afterResponse": "test"}
 def load_yaml(path):
     with open(path, encoding="utf-8") as f:
         return yaml.safe_load(f) or {}
+
+
+def slug(name):
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
 def definition_of(folder):
@@ -48,23 +57,38 @@ def convert_url(raw):
     return url
 
 
-def convert_request(path):
-    data = load_yaml(path)
-    request = {
-        "method": data["method"],
-        "header": [],
-        "url": convert_url(data["url"]),
-        "description": data.get("description", ""),
-    }
-    body = data.get("body")
-    if body and body.get("type") == "urlencoded":
-        request["body"] = {
+def convert_body(body):
+    """Support the two body types used in this project: form fields and JSON."""
+    if not body:
+        return None
+    if body.get("type") == "urlencoded":
+        return {
             "mode": "urlencoded",
             "urlencoded": [
                 {"key": k, "value": "" if v is None else str(v), "type": "text"}
                 for k, v in (body.get("content") or {}).items()
             ],
         }
+    if body.get("type") == "json":
+        return {
+            "mode": "raw",
+            "raw": body.get("content") or "",
+            "options": {"raw": {"language": "json"}},
+        }
+    raise ValueError(f"Unsupported body type: {body.get('type')}")
+
+
+def convert_request(path):
+    data = load_yaml(path)
+    request = {
+        "method": data["method"],
+        "header": [{"key": k, "value": str(v)} for k, v in (data.get("headers") or {}).items()],
+        "url": convert_url(data["url"]),
+        "description": data.get("description", ""),
+    }
+    body = convert_body(data.get("body"))
+    if body:
+        request["body"] = body
     item = {"name": path.name.replace(".request.yaml", ""), "request": request}
     events = [
         {
@@ -95,24 +119,35 @@ def convert_folder(folder):
     return [item for _, item in sorted(entries, key=lambda e: e[0])]
 
 
-def main():
-    definition = definition_of(COLLECTION_DIR)
+def count_requests(items):
+    return sum(count_requests(i["item"]) if "item" in i else 1 for i in items)
+
+
+def main(collection_name, environment_name):
+    collection_dir = COLLECTIONS_DIR / collection_name
+    environment_file = ENVIRONMENTS_DIR / f"{environment_name}.environment.yaml"
+    if not collection_dir.is_dir():
+        sys.exit(f"Collection folder not found: {collection_dir}")
+    if not environment_file.is_file():
+        sys.exit(f"Environment file not found: {environment_file}")
+
+    definition = definition_of(collection_dir)
     collection = {
         "info": {
-            "name": COLLECTION_DIR.name,
+            "name": collection_name,
             "description": definition.get("description", ""),
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
         },
-        "item": convert_folder(COLLECTION_DIR),
+        "item": convert_folder(collection_dir),
         "variable": [
             {"key": k, "value": "" if v is None else str(v)}
             for k, v in (definition.get("variables") or {}).items()
         ],
     }
 
-    env_data = load_yaml(ENVIRONMENT_FILE)
+    env_data = load_yaml(environment_file)
     environment = {
-        "name": env_data.get("name", "environment"),
+        "name": env_data.get("name", environment_name),
         "values": [
             {"key": v["key"], "value": str(v.get("value", "")), "enabled": True}
             for v in env_data.get("values", [])
@@ -121,13 +156,16 @@ def main():
     }
 
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    (OUTPUT_DIR / "collection.json").write_text(json.dumps(collection, indent=2), encoding="utf-8")
-    (OUTPUT_DIR / "environment.json").write_text(json.dumps(environment, indent=2), encoding="utf-8")
+    name = slug(collection_name)
+    (OUTPUT_DIR / f"{name}.collection.json").write_text(json.dumps(collection, indent=2), encoding="utf-8")
+    (OUTPUT_DIR / f"{name}.environment.json").write_text(json.dumps(environment, indent=2), encoding="utf-8")
 
-    count = sum(len(folder["item"]) for folder in collection["item"])
-    print(f"Converted {count} requests to {OUTPUT_DIR}")
+    count = count_requests(collection["item"])
+    print(f"Converted {count} requests from '{collection_name}' to {OUTPUT_DIR}/{name}.*.json")
     return 0 if count else 1
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    if len(sys.argv) != 3:
+        sys.exit('Usage: python scripts/postman_yaml_to_json.py "<collection folder>" "<environment name>"')
+    sys.exit(main(sys.argv[1], sys.argv[2]))

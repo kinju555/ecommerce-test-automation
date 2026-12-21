@@ -52,13 +52,42 @@ jobs:
             ui-report-${{ matrix.browser }}.html
             screenshots/
 
-  postman-tests:
-    name: Postman collection (Newman) - known issue, allowed to fail
+  postman-restful-booker:
+    name: Postman collection - Restful Booker (Newman)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Newman and PyYAML
+        run: |
+          npm install -g newman newman-reporter-htmlextra
+          pip install pyyaml
+      - name: Convert Postman YAML collection to JSON for Newman
+        run: python scripts/postman_yaml_to_json.py "Restful Booker API" "Restful Booker"
+      - name: Run Restful Booker collection with Newman
+        run: >
+          newman run build/postman/restful-booker-api.collection.json
+          --environment build/postman/restful-booker-api.environment.json
+          --reporters cli,htmlextra
+          --reporter-htmlextra-export newman-restful-booker-report.html
+      - name: Upload Newman report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-restful-booker-report
+          path: newman-restful-booker-report.html
+
+  postman-automation-exercise:
+    name: Postman collection - Automation Exercise (Newman) - known issue, allowed to fail
     runs-on: ubuntu-latest
     # KNOWN ISSUE: automationexercise.com answers "403 Forbidden" to Newman
     # requests coming from GitHub's servers. The same collection passes when run
-    # locally in Postman. The job stays in the pipeline so the setup is ready,
-    # but it is allowed to fail and does not turn the whole run red.
+    # locally in Postman. The job is allowed to fail and does not turn the run red.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -73,22 +102,22 @@ jobs:
           npm install -g newman newman-reporter-htmlextra
           pip install pyyaml
       - name: Convert Postman YAML collection to JSON for Newman
-        run: python scripts/postman_yaml_to_json.py
-      - name: Run Postman collection with Newman
+        run: python scripts/postman_yaml_to_json.py "Automation Exercise API" "Automation Exercise"
+      - name: Run Automation Exercise collection with Newman
         run: >
-          newman run build/postman/collection.json
-          --environment build/postman/environment.json
+          newman run build/postman/automation-exercise-api.collection.json
+          --environment build/postman/automation-exercise-api.environment.json
           --reporters cli,htmlextra
-          --reporter-htmlextra-export newman-report.html
+          --reporter-htmlextra-export newman-automation-exercise-report.html
       - name: Explain known issue in the run summary
         if: failure()
         run: |
-          echo "### Postman collection (Newman): known issue" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Postman collection (Automation Exercise): known issue" >> "$GITHUB_STEP_SUMMARY"
           echo "The practice site automationexercise.com blocks Newman requests from CI servers (HTTP 403 Forbidden)." >> "$GITHUB_STEP_SUMMARY"
           echo "The same collection passes when run locally in the Postman app. This job is allowed to fail." >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Newman report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: postman-newman-report
-          path: newman-report.html
+          name: postman-automation-exercise-report
+          path: newman-automation-exercise-report.html

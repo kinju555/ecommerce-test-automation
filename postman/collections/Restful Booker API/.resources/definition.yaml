@@ -1,0 +1,11 @@
+$kind: collection
+description: |-
+  API tests for Restful Booker (https://restful-booker.herokuapp.com), a practice hotel booking API made for testing.
+
+  Run the whole collection in order with the Collection Runner: 'Auth' creates a token, then 'Booking lifecycle' creates, reads, updates and deletes one booking, sharing the token and booking ID through collection variables.
+
+  Unlike Automation Exercise, this API uses real HTTP status codes, so the tests check the HTTP status directly.
+variables:
+  token: ""
+  bookingid: ""
+  firstname: ""

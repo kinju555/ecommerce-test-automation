@@ -1,0 +1,11 @@
+$kind: http-request
+description: The deleted booking must no longer exist.
+url: "{{baseUrl}}/booking/{{bookingid}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: pm.test("deleted booking returns 404", () => pm.response.to.have.status(404));
+    language: text/javascript
+order: 7000

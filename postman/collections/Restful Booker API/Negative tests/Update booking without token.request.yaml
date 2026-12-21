@@ -1,0 +1,26 @@
+$kind: http-request
+description: Updating without the auth cookie must be refused.
+url: "{{baseUrl}}/booking/1"
+method: PUT
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "firstname": "{{firstname}}",
+      "lastname": "Tester",
+      "totalprice": 220,
+      "depositpaid": true,
+      "bookingdates": {
+        "checkin": "2027-01-10",
+        "checkout": "2027-01-14"
+      },
+      "additionalneeds": "Late checkout"
+    }
+scripts:
+  - type: afterResponse
+    code: pm.test("status is 403 Forbidden", () => pm.response.to.have.status(403));
+    language: text/javascript
+order: 2000

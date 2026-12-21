@@ -1,0 +1,21 @@
+$kind: http-request
+description: Reads the booking that was just created.
+url: "{{baseUrl}}/booking/{{bookingid}}"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test("returns the created booking", () => {
+        pm.expect(body.firstname).to.eql(pm.collectionVariables.get("firstname"));
+        pm.expect(body.lastname).to.eql("Tester");
+      });
+      pm.test("booking has all required fields", () => {
+        pm.expect(body).to.include.keys("firstname", "lastname", "totalprice", "depositpaid", "bookingdates");
+        pm.expect(body.bookingdates).to.include.keys("checkin", "checkout");
+      });
+    language: text/javascript
+order: 2000

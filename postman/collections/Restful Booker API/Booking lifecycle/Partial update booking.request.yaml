@@ -1,0 +1,23 @@
+$kind: http-request
+description: Changes only the last name. The other fields must stay the same.
+url: "{{baseUrl}}/booking/{{bookingid}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  Cookie: token={{token}}
+body:
+  type: json
+  content: |-
+    {
+      "lastname": "Updated"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test("last name changed", () => pm.expect(body.lastname).to.eql("Updated"));
+      pm.test("other fields unchanged", () => pm.expect(body.totalprice).to.eql(220));
+    language: text/javascript
+order: 5000

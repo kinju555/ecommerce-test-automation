@@ -1,0 +1,11 @@
+$kind: http-request
+description: Deletes the booking. Restful Booker answers 201 Created here (a known quirk; 200 or 204 would be standard).
+url: "{{baseUrl}}/booking/{{bookingid}}"
+method: DELETE
+headers:
+  Cookie: token={{token}}
+scripts:
+  - type: afterResponse
+    code: pm.test("status is 201 (Restful Booker quirk for delete)", () => pm.response.to.have.status(201));
+    language: text/javascript
+order: 6000

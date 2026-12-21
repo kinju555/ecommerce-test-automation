@@ -1,0 +1,42 @@
+$kind: http-request
+description: Creates a booking with a unique first name and saves the booking ID.
+url: "{{baseUrl}}/booking"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "firstname": "{{firstname}}",
+      "lastname": "Tester",
+      "totalprice": 150,
+      "depositpaid": true,
+      "bookingdates": {
+        "checkin": "2027-01-10",
+        "checkout": "2027-01-14"
+      },
+      "additionalneeds": "Breakfast"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      // Unique first name per run, so the booking is easy to find and never clashes
+      pm.collectionVariables.set("firstname", `QA${Date.now()}`);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test("response has a numeric bookingid", () => pm.expect(body.bookingid).to.be.a("number"));
+      pm.test("saved booking matches what was sent", () => {
+        pm.expect(body.booking.firstname).to.eql(pm.collectionVariables.get("firstname"));
+        pm.expect(body.booking.totalprice).to.eql(150);
+        pm.expect(body.booking.bookingdates.checkin).to.eql("2027-01-10");
+      });
+      pm.test("response time is under 3 seconds", () => pm.expect(pm.response.responseTime).to.be.below(3000));
+      // Save the ID for the next requests
+      pm.collectionVariables.set("bookingid", body.bookingid);
+    language: text/javascript
+order: 1000

@@ -1,0 +1,11 @@
+$kind: http-request
+description: A booking ID that doesn't exist.
+url: "{{baseUrl}}/booking/999999999"
+method: GET
+headers:
+  Accept: application/json
+scripts:
+  - type: afterResponse
+    code: pm.test("status is 404 Not Found", () => pm.response.to.have.status(404));
+    language: text/javascript
+order: 4000

@@ -1,0 +1,33 @@
+$kind: http-request
+description: Replaces the whole booking. Needs the token as a cookie.
+url: "{{baseUrl}}/booking/{{bookingid}}"
+method: PUT
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  Cookie: token={{token}}
+body:
+  type: json
+  content: |-
+    {
+      "firstname": "{{firstname}}",
+      "lastname": "Tester",
+      "totalprice": 220,
+      "depositpaid": true,
+      "bookingdates": {
+        "checkin": "2027-01-10",
+        "checkout": "2027-01-14"
+      },
+      "additionalneeds": "Late checkout"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("status is 200", () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      pm.test("price and needs were updated", () => {
+        pm.expect(body.totalprice).to.eql(220);
+        pm.expect(body.additionalneeds).to.eql("Late checkout");
+      });
+    language: text/javascript
+order: 4000

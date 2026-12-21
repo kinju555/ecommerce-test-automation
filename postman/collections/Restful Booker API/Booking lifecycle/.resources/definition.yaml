@@ -1,0 +1,3 @@
+$kind: collection
+description: "Run in order: create → read → update → partial update → delete → check it's gone."
+order: 3000

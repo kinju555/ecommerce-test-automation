@@ -23,9 +23,13 @@ All tests run automatically on every push with **GitHub Actions**: pytest API te
 
 Test cases are based on the site's official [test case list](https://automationexercise.com/test_cases) and [API list](https://automationexercise.com/api_list).
 
-## Postman collection
+## Postman collections
 
-The `postman/` folder contains a Postman collection with **14 requests** for the Automation Exercise API, saved in Postman's local file format (one YAML file per request):
+The `postman/` folder contains two Postman collections, saved in Postman's local file format (one YAML file per request).
+
+### Automation Exercise API
+
+**14 requests** for the practice shop's API:
 
 | Folder | Requests |
 | --- | --- |
@@ -38,7 +42,23 @@ The `postman/` folder contains a Postman collection with **14 requests** for the
 - **Assertions:** every request has a post-response test script (`pm.test`) that checks `responseCode` and, where useful, the `message`, the returned data or the response time.
 - **Note:** this API always returns HTTP 200. The real result is in the JSON body as `responseCode`, so the tests check that field instead of the HTTP status.
 
-To use it: open the project folder in Postman, select the **Automation Exercise** environment, then right-click the collection → **Run collection**. The Runner shows each assertion as passed or failed.
+### Restful Booker API
+
+**13 requests** for [Restful Booker](https://restful-booker.herokuapp.com), a practice hotel booking API made for testing. It runs in CI on every push.
+
+| Folder | Requests |
+| --- | --- |
+| Health | Ping |
+| Auth | Create token (saved in a collection variable) |
+| Booking lifecycle | Create → get → search by name → update (PUT) → partial update (PATCH) → delete → check it's gone (404) |
+| Negative tests | Wrong password, update and delete without token (403), non-existent booking (404) |
+
+- **Environment:** `Restful Booker` holds `baseUrl` and the API's public demo login (`admin` / `password123`).
+- **Authentication:** *Create token* saves the token; update and delete requests send it as a `Cookie: token=...` header.
+- **Request chaining:** the token, booking ID and a unique first name are passed between requests through collection variables.
+- **Real status codes:** this API uses HTTP status codes, so the tests check them directly, including two documented quirks: *ping* and *delete* answer **201** instead of 200.
+
+To use either collection: open the project folder in Postman, select the matching environment, then right-click the collection → **Run collection**. The Runner shows each assertion as passed or failed.
 
 ## Project structure
 
@@ -58,7 +78,7 @@ postman/
   collections/    Postman collection (one YAML file per request)
   environments/   Postman environment (baseUrl, password)
 scripts/
-  postman_yaml_to_json.py   Converts the YAML collection to JSON for Newman
+  postman_yaml_to_json.py   Converts a YAML collection to JSON for Newman
 conftest.py       pytest fixtures: browser, API client, temporary test user
 .github/workflows/tests.yml   CI pipeline
 ```
@@ -96,24 +116,25 @@ To run the browser without a window, set `HEADLESS=1` (macOS/Linux: `HEADLESS=1 
 
 ## Continuous integration
 
-Every push runs three GitHub Actions jobs:
+Every push runs these GitHub Actions jobs:
 
 | Job | What it runs |
 | --- | --- |
 | API tests (pytest) | `pytest -m api` |
 | UI tests (Chrome, Firefox) | `pytest -m ui` in headless Chrome and Firefox side by side |
-| Postman collection (Newman) | Converts the YAML collection to JSON, then runs it with Newman (see known issue below) |
+| Postman - Restful Booker (Newman) | Converts the YAML collection to JSON, then runs it with Newman |
+| Postman - Automation Exercise (Newman) | Same, allowed to fail (see known issue below) |
 
 Each job uploads an HTML report (and screenshots of failed UI tests) as a downloadable artifact of the run.
 
-Postman stores the collection as one YAML file per request, but Newman only reads Postman's JSON format. `scripts/postman_yaml_to_json.py` converts it during the CI run, so the YAML files stay the single source of truth.
+Postman stores each collection as one YAML file per request, but Newman only reads Postman's JSON format. `scripts/postman_yaml_to_json.py` converts them during the CI run, so the YAML files stay the single source of truth.
 
 ### Known issue: the practice site blocks CI servers
 
 `automationexercise.com` uses bot protection. From GitHub's servers it often returns a challenge page (or **403 Forbidden**) instead of normal responses, while the same tests pass on a normal internet connection.
 
 - **pytest:** an environment availability check (`require_site_available` in `conftest.py`) runs once before all tests. If the site blocks the machine, all tests are **skipped with a clear reason** instead of failing with misleading errors. Locally, the tests run normally.
-- **Newman:** the Postman job is marked as **allowed to fail** (`continue-on-error`), so it doesn't hide the results of the other jobs. Each Postman test checks the HTTP status first, so a blocked request fails with a clear message.
+- **Newman:** the Automation Exercise Postman job is marked as **allowed to fail** (`continue-on-error`), so it doesn't hide the results of the other jobs. Each Postman test checks the HTTP status first, so a blocked request fails with a clear message.
 
 So on GitHub, a run may show the tests as *skipped*; run them locally to see real results. A follow-up step is to move the CI practice to a site that allows automated testing from CI servers.
 

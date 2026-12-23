@@ -23,6 +23,25 @@ All tests run automatically on every push with **GitHub Actions**: pytest API te
 
 Test cases are based on the site's official [test case list](https://automationexercise.com/test_cases) and [API list](https://automationexercise.com/api_list).
 
+## Restful Booker API tests (pytest)
+
+16 pytest tests for [Restful Booker](https://restful-booker.herokuapp.com), a practice hotel booking API made for testing. They run in CI on every push.
+
+| Area | Tests | Suite |
+| --- | --- | --- |
+| Health | Ping returns 201 | smoke |
+| Auth | Valid login returns a token | smoke |
+| Auth | Invalid logins return no token (3 cases: wrong password, unknown user, empty values) | regression |
+| Booking CRUD | Create booking (response matches JSON schema and sent data) | smoke |
+| Booking CRUD | Get booking, search by first name, update (PUT), partial update (PATCH) | regression |
+| Booking CRUD | Delete booking (201), then it returns 404 | smoke |
+| Negative | Update without token / with invalid token (403), delete without token (403, booking still exists) | regression |
+| Negative | Non-existent booking IDs return 404 (2 cases) | regression |
+
+- **Fixtures** (`tests/restful_booker/conftest.py`): one API client and one auth token per test run; a `booking` fixture creates a fresh booking for each test and deletes it afterwards.
+- **Real status codes:** unlike Automation Exercise, this API uses HTTP status codes, so the tests check `response.status_code`, including two documented quirks: *ping* and *delete* answer **201**.
+- **Run only these tests:** `pytest -m restful_booker`
+
 ## Postman collections
 
 The `postman/` folder contains two Postman collections, saved in Postman's local file format (one YAML file per request).
@@ -71,7 +90,10 @@ pages/            Page objects: locators and actions for each page
 tests/
   ui/             Selenium browser tests
   api/            REST API tests with requests
+tests/restful_booker/    Restful Booker API tests (pytest)
 utils/
+  restful_booker_client.py   Helper for the Restful Booker API
+  restful_booker_schemas.py  JSON schemas for Restful Booker responses
   api_client.py   Helper for calling the API + test user generator
   config.py       Base URL, headless mode, timeouts
 postman/
@@ -120,7 +142,7 @@ Every push runs these GitHub Actions jobs:
 
 | Job | What it runs |
 | --- | --- |
-| API tests (pytest) | `pytest -m api` |
+| API tests (pytest) | `pytest -m api`: Restful Booker and Automation Exercise API tests |
 | UI tests (Chrome, Firefox) | `pytest -m ui` in headless Chrome and Firefox side by side |
 | Postman - Restful Booker (Newman) | Converts the YAML collection to JSON, then runs it with Newman |
 | Postman - Automation Exercise (Newman) | Same, allowed to fail (see known issue below) |
@@ -133,10 +155,10 @@ Postman stores each collection as one YAML file per request, but Newman only rea
 
 `automationexercise.com` uses bot protection. From GitHub's servers it often returns a challenge page (or **403 Forbidden**) instead of normal responses, while the same tests pass on a normal internet connection.
 
-- **pytest:** an environment availability check (`require_site_available` in `conftest.py`) runs once before all tests. If the site blocks the machine, all tests are **skipped with a clear reason** instead of failing with misleading errors. Locally, the tests run normally.
+- **pytest:** an environment availability check (`require_site_available` in `conftest.py`) runs once per test run and is used by the Automation Exercise tests in `tests/ui/` and `tests/api/`. If the site blocks the machine, those tests are **skipped with a clear reason** instead of failing with misleading errors. Locally, the tests run normally.
 - **Newman:** the Automation Exercise Postman job is marked as **allowed to fail** (`continue-on-error`), so it doesn't hide the results of the other jobs. Each Postman test checks the HTTP status first, so a blocked request fails with a clear message.
 
-So on GitHub, a run may show the tests as *skipped*; run them locally to see real results. A follow-up step is to move the CI practice to a site that allows automated testing from CI servers.
+The Restful Booker tests don't depend on this check, so they always run. On GitHub, the Automation Exercise tests may show as *skipped*; run them locally to see real results. A follow-up step is to move the CI practice to a site that allows automated testing from CI servers.
 
 ## Use of AI
 

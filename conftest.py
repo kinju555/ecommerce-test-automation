@@ -1,4 +1,4 @@
-"""Shared pytest fixtures: browser, API client and a temporary test user."""
+"""Shared pytest fixtures: browser, Automation Exercise API client, test user and availability check."""
 import json
 import os
 
@@ -30,12 +30,14 @@ def site_unavailable_reason():
     return None
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 def require_site_available():
-    """Environment availability check, run once before all tests.
+    """Environment availability check for automationexercise.com, run once per test run.
 
-    If the site blocks this machine, all tests are skipped with a clear
-    reason instead of failing with misleading errors.
+    Used automatically by every test in tests/ui/ and tests/api/ (see the
+    conftest.py in those folders). If the site blocks this machine, those tests
+    are skipped with a clear reason instead of failing with misleading errors.
+    Restful Booker tests don't depend on it, so they always run.
     """
     reason = site_unavailable_reason()
     if reason:
